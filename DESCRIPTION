@@ -1,0 +1,17 @@
+Package: DrawdownRisk
+Title: Drawdown-Based Risk Measures and Beta Coefficients
+Version: 0.0.0.9000
+Authors@R: 
+    person("Piotr", "Szczepocki", email = "piotr.szczepocki@gmail.com",
+           role = c("aut", "cre"))
+Description: Provides tools for computing drawdown-based risk
+    measures, including Maximum Drawdown, Conditional Drawdown-at-Risk,
+    Expected Regret of Drawdown, and drawdown beta coefficients.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+LinkingTo: Rcpp
+Imports: Rcpp
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
