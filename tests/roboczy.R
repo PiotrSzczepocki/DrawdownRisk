@@ -140,3 +140,22 @@ cdar_beta(r, rm, alpha = 1)
 rm_boundary <- c(0.10, 0.02, -0.05, 0, -0.02)
 
 cdar_beta(r, rm_boundary, alpha = 0.5)
+
+
+
+devtools::load_all()
+
+r_test <- c(0.10, 0.05, -0.08, -0.04, 0.03)
+
+drawdown_pct(r_test)
+
+
+dates <- as.Date("2025-01-01") + 0:4
+
+r_xts <- xts::xts(r_test, order.by = dates)
+
+dd_pct_xts <- drawdown_pct(r_xts)
+
+dd_pct_xts
+colnames(dd_pct_xts)
+identical(zoo::index(dd_pct_xts), zoo::index(r_xts))
