@@ -1,10 +1,51 @@
 
-#' Calculate Percentage Drawdown
+#' Calculate Percentage Drawdowns
 #'
-#' @param r Numeric vector, xts or zoo object of simple returns.
+#' Calculates the percentage drawdown series from a vector of simple
+#' returns. Percentage drawdowns measure the relative decline in the
+#' investment value from its running maximum.
 #'
-#' @return Percentage drawdown series.
+#' @param r A numeric vector, an xts object, or a zoo object containing
+#'   a single series of simple returns.
+#'
+#' @return An object containing the percentage drawdown series.
+#'   If `r` is a numeric vector, a numeric vector is returned.
+#'   If `r` is an xts or zoo object, the returned object preserves
+#'   the original time index and has a column named `"drawdown_pct"`.
+#'   Values are expressed as proportions, not percentages.
+#'
+#' @details
+#' Let \eqn{W_t} denote the cumulative investment value at time
+#' \eqn{t}, calculated from simple returns:
+#'
+#' \deqn{W_t = \prod_{j=1}^{t}(1+r_j), \quad W_0=1.}
+#'
+#' The percentage drawdown is defined as:
+#'
+#' \deqn{DD_t^{pct} = 1 - \frac{W_t}{\max_{0 \leq s \leq t} W_s}.}
+#'
+#' The initial investment value \eqn{W_0=1} is included when
+#' calculating the running maximum. Consequently, the function
+#' captures losses occurring immediately at the beginning of the
+#' sample.
+#'
+#' Unlike [drawdown()], this function always uses geometric
+#' compounding and calculates relative rather than absolute
+#' drawdowns.
+#'
+#' @examples
+#' r <- c(0.10, 0.05, -0.08, -0.04, 0.03)
+#'
+#' # Calculate percentage drawdowns
+#' dd <- drawdown_pct(r)
+#'
+#' # Calculate the maximum percentage drawdown
+#' max(dd)
+#'
+#' @seealso [drawdown()], [max_drawdown_pct()]
+#'
 #' @export
+
 
 drawdown_pct <- function(r) {
   

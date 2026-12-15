@@ -4,10 +4,19 @@
 \name{DrawdownRisk-package}
 \alias{DrawdownRisk}
 \alias{DrawdownRisk-package}
-\title{DrawdownRisk}
+\title{Drawdown-Based Risk Measures and Beta Coefficients}
 \description{
-Tools for computing drawdown-based risk measures
+Provides tools for computing drawdown-based risk measures
 and drawdown beta coefficients.
+}
+\details{
+The package includes functions for calculating absolute and
+percentage drawdowns, maximum and average drawdowns,
+Conditional Drawdown-at-Risk (CDaR), Expected Regret of
+Drawdown (ERoD), and drawdown beta coefficients.
+
+Both compounded and uncompounded cumulative return approaches
+are supported for absolute drawdown-based measures.
 }
 \author{
 \strong{Maintainer}: Piotr Szczepocki \email{piotr.szczepocki@gmail.com}
