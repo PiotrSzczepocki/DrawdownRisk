@@ -4,7 +4,7 @@
 \alias{drawdown}
 \title{Calculate Absolute Drawdowns}
 \usage{
-drawdown(r, compounded = FALSE)
+drawdown(r, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -13,12 +13,17 @@ a single series of returns.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included when calculating
+the running maximum. If \code{FALSE}, only observed cumulative returns
+are considered.}
 }
 \value{
 An object containing the absolute drawdown series.
 If \code{r} is a numeric vector, a numeric vector is returned.
 If \code{r} is an xts or zoo object, the returned object preserves
-the original time index and has a column named \code{"drawdown"}.
+the original time index and has a column named "drawdown".
 }
 \description{
 Calculates the absolute drawdown series from a vector of returns.
@@ -29,9 +34,13 @@ of cumulative returns and the current cumulative return.
 The cumulative return series can be calculated using either
 uncompounded or compounded returns.
 
-Let \eqn{w_t} denote the cumulative return at time \eqn{t}.
-The absolute drawdown is defined as:
+Let w_t denote the cumulative return at time t.
 
+For \code{include_initial = TRUE}:
+\deqn{d_t = \max_{0 \leq s \leq t} w_s - w_t,}
+where w_0 = 0.
+
+For \code{include_initial = FALSE}:
 \deqn{d_t = \max_{1 \leq s \leq t} w_s - w_t.}
 
 For \code{compounded = FALSE}:
@@ -39,16 +48,14 @@ For \code{compounded = FALSE}:
 
 For \code{compounded = TRUE}:
 \deqn{w_t = \prod_{j=1}^{t}(1+r_j)-1.}
-
-Note that the initial value \eqn{w_0=0} is not included when
-calculating the running maximum.
 }
 \examples{
-# Uncompounded absolute drawdowns
 r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
+
+# Including the initial value
 drawdown(r)
 
-# Compounded absolute drawdowns
-drawdown(r, compounded = TRUE)
+# Excluding the initial value
+drawdown(r, include_initial = FALSE)
 
 }

@@ -10,6 +10,10 @@
 #' @param compounded Logical. If `FALSE` (default), cumulative returns
 #'   are calculated as the cumulative sum of returns. If `TRUE`,
 #'   cumulative returns are calculated using geometric compounding.
+#' @param include_initial Logical. If `TRUE` (default), the initial
+#'   cumulative return value of zero is included when calculating
+#'   drawdowns. If `FALSE`, only observed cumulative returns are
+#'   considered.
 #'
 #' @return A numeric value representing the average absolute drawdown.
 #'
@@ -20,24 +24,27 @@
 #' \deqn{AveDD = \frac{1}{T}\sum_{t=1}^{T}d_t.}
 #'
 #' The drawdown series is calculated using [drawdown()], with the
-#' same choice of compounded or uncompounded cumulative returns.
+#' same choices of compounded returns and initial value treatment.
 #'
 #' @examples
 #' r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
 #'
-#' # Average absolute drawdown using cumulative sums
 #' average_drawdown(r)
-#'
-#' # Average absolute drawdown using geometric compounding
 #' average_drawdown(r, compounded = TRUE)
+#' average_drawdown(r, include_initial = FALSE)
 #'
 #' @seealso [drawdown()], [max_drawdown()]
 #'
 #' @export
 
-average_drawdown <- function(r, compounded = FALSE) {
+average_drawdown <- function(r, compounded = FALSE,
+                             include_initial = TRUE) {
   
-  dd <- drawdown(r, compounded = compounded)
+  dd <- drawdown(
+    r,
+    compounded = compounded,
+    include_initial = include_initial
+  )
   
   return(mean(as.numeric(dd)))
 }

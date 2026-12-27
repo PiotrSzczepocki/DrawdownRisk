@@ -1,5 +1,6 @@
-
-.drawdown_beta_components <- function(r, rm, compounded = FALSE) {
+.drawdown_beta_components <- function(r, rm,
+                                      compounded = FALSE,
+                                      include_initial = TRUE) {
   
   # Extract return values
   get_returns <- function(x, name) {
@@ -32,7 +33,7 @@
     stop("Returns must be non-empty and finite.")
   }
   
-  # Check date alignment when both inputs are time series
+  # Check date alignment
   is_ts_r <- xts::is.xts(r) || zoo::is.zoo(r)
   is_ts_rm <- xts::is.xts(rm) || zoo::is.zoo(rm)
   
@@ -41,9 +42,17 @@
     stop("'r' and 'rm' must have identical time indexes.")
   }
   
+  # Check compounded returns
   if (compounded &&
       (any(r_values <= -1) || any(rm_values <= -1))) {
     stop("Returns must be greater than -1 when compounded = TRUE.")
+  }
+  
+  # Check include_initial
+  if (!is.logical(include_initial) ||
+      length(include_initial) != 1 ||
+      is.na(include_initial)) {
+    stop("'include_initial' must be TRUE or FALSE.")
   }
   
   # Calculate cumulative returns
@@ -55,6 +64,12 @@
     wm <- cumsum(rm_values)
   }
   
+  # Include initial zero
+  if (include_initial) {
+    w <- c(0, w)
+    wm <- c(0, wm)
+  }
+  
   # Calculate losses relative to the latest market peak
   T <- length(r_values)
   
@@ -62,22 +77,22 @@
   asset_loss <- numeric(T)
   market_loss <- numeric(T)
   
-  current_peak <- -Inf
+  current_peak <- if (include_initial) wm[1] else -Inf
   current_peak_index <- 1
   
   for (t in seq_len(T)) {
     
-    # Update peak, including when the same maximum is reached again
-    if (wm[t] >= current_peak) {
-      current_peak <- wm[t]
-      current_peak_index <- t
+    current_index <- if (include_initial) t + 1 else t
+    
+    if (wm[current_index] >= current_peak) {
+      current_peak <- wm[current_index]
+      current_peak_index <- current_index
     }
     
     peak_index[t] <- current_peak_index
     
-    # Losses measured from the latest market peak
-    asset_loss[t] <- w[current_peak_index] - w[t]
-    market_loss[t] <- wm[current_peak_index] - wm[t]
+    asset_loss[t] <- w[current_peak_index] - w[current_index]
+    market_loss[t] <- wm[current_peak_index] - wm[current_index]
   }
   
   return(list(

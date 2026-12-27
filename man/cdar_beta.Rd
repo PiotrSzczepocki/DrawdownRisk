@@ -4,7 +4,14 @@
 \alias{cdar_beta}
 \title{Calculate Conditional Drawdown-at-Risk Beta}
 \usage{
-cdar_beta(r, rm, alpha = 0.9, compounded = FALSE)
+cdar_beta(
+  r,
+  rm,
+  alpha = 0.9,
+  compounded = FALSE,
+  include_initial = TRUE,
+  tail_method = "fractional"
+)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -21,10 +28,22 @@ of market drawdowns.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included when identifying
+market peaks. If \code{FALSE}, peak identification starts from the
+first observation.}
+
+\item{tail_method}{Character string specifying the method used
+to determine the upper tail of market drawdowns.
+\code{"fractional"} (default) includes a fractional weight at the
+tail boundary, while \code{"floor"} uses
+\code{floor((1-alpha)*T)} observations.}
 }
 \value{
 A numeric value representing the CDaR Beta coefficient.
-Returns \code{NA} if the weighted sum of market losses is zero.
+Returns \code{NA} if the weighted sum of market losses is zero or
+if \code{tail_method = "floor"} selects no observations.
 }
 \description{
 Calculates the Conditional Drawdown-at-Risk (CDaR) Beta coefficient
@@ -47,15 +66,17 @@ The CDaR Beta coefficient is defined as:
 where \eqn{\omega_t} are observation weights determined by the
 upper tail of the market drawdown distribution.
 
-For \eqn{0 \leq \alpha < 1}, the total weight assigned to the
-observations is \eqn{(1-\alpha)T}. Observations with market
-drawdowns strictly above the tail boundary receive weight 1.
-The remaining weight is assigned to observations at the boundary.
+For the fractional method, the total weight assigned to the
+observations is \eqn{(1-\alpha)T}. The largest drawdowns receive
+weight 1, and the remaining weight is assigned to observations
+at the tail boundary. If several observations have the same
+drawdown at the boundary, the remaining weight is distributed
+equally among them.
 
-If several observations have the same market drawdown at the
-boundary, the remaining weight is distributed equally among them.
-This ensures that the total weight is preserved, including when
-the number of observations in the upper tail is not an integer.
+For the floor method, the total weight assigned to the observations
+is \eqn{\lfloor(1-\alpha)T\rfloor}. The largest drawdowns receive
+weight 1, with any remaining weight distributed equally among
+observations tied at the boundary.
 
 Asset and market losses are measured relative to the same
 market peak. The selection of observations is based exclusively
@@ -69,21 +90,22 @@ the maximum market drawdown receive weight, distributed equally
 among tied maximum drawdowns.
 }
 
-The cumulative return paths and drawdown components are calculated
-using the internal drawdown beta calculation helper.
-
-If the weighted sum of market losses is zero, the function returns
-\code{NA}.
+If the weighted sum of market losses is zero, the function
+returns \code{NA}. The floor method also returns \code{NA} if it selects
+no observations.
 }
 \examples{
 r <- c(0.02, -0.03, 0.01, -0.04, 0.02)
 rm <- c(0.01, -0.02, 0.01, -0.03, 0.01)
 
-# CDaR Beta using the largest 10 percent of market drawdowns
+# CDaR Beta using the fractional method
 cdar_beta(r, rm, alpha = 0.9)
 
-# CDaR Beta using the largest 50 percent of market drawdowns
-cdar_beta(r, rm, alpha = 0.5)
+# CDaR Beta using the floor method
+cdar_beta(r, rm, alpha = 0.9, tail_method = "floor")
+
+# CDaR Beta without including the initial value
+cdar_beta(r, rm, alpha = 0.9, include_initial = FALSE)
 
 # CDaR Beta using geometrically compounded returns
 cdar_beta(r, rm, alpha = 0.9, compounded = TRUE)

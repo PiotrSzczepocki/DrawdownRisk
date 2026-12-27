@@ -13,6 +13,10 @@
 #' @param compounded Logical. If `FALSE` (default), cumulative returns
 #'   are calculated as the cumulative sum of returns. If `TRUE`,
 #'   cumulative returns are calculated using geometric compounding.
+#' @param include_initial Logical. If `TRUE` (default), the initial
+#'   cumulative return value of zero is included when calculating
+#'   drawdowns. If `FALSE`, only observed cumulative returns are
+#'   considered.
 #'
 #' @return A numeric value representing the Conditional Drawdown-at-Risk.
 #'
@@ -48,19 +52,15 @@
 #' }
 #'
 #' The drawdown series is calculated using [drawdown()], with the
-#' same choice of compounded or uncompounded cumulative returns.
+#' same choices of compounded returns and initial value treatment.
 #'
 #' @examples
 #' r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
 #'
-#' # CDaR at the 90% confidence level
 #' cdar(r, alpha = 0.9)
-#'
-#' # CDaR at the 50% confidence level
 #' cdar(r, alpha = 0.5)
-#'
-#' # CDaR using geometrically compounded returns
 #' cdar(r, alpha = 0.9, compounded = TRUE)
+#' cdar(r, alpha = 0.9, include_initial = FALSE)
 #'
 #' @seealso [drawdown()], [max_drawdown()], [average_drawdown()]
 #'
@@ -72,7 +72,8 @@
 #'
 #' @export
 
-cdar <- function(r, alpha = 0.9, compounded = FALSE) {
+cdar <- function(r, alpha = 0.9, compounded = FALSE,
+                 include_initial = TRUE) {
   
   # Check alpha
   if (!is.numeric(alpha) || length(alpha) != 1 ||
@@ -81,7 +82,11 @@ cdar <- function(r, alpha = 0.9, compounded = FALSE) {
   }
   
   # Calculate drawdowns
-  dd <- as.numeric(drawdown(r, compounded = compounded))
+  dd <- as.numeric(drawdown(
+    r,
+    compounded = compounded,
+    include_initial = include_initial
+  ))
   
   # Special cases
   if (alpha == 0) {

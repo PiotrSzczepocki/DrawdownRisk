@@ -17,9 +17,19 @@
 #' @param compounded Logical. If `FALSE` (default), cumulative returns
 #'   are calculated as the cumulative sum of returns. If `TRUE`,
 #'   cumulative returns are calculated using geometric compounding.
+#' @param include_initial Logical. If `TRUE` (default), the initial
+#'   cumulative return value of zero is included when identifying
+#'   market peaks. If `FALSE`, peak identification starts from the
+#'   first observation.
+#' @param tail_method Character string specifying the method used
+#'   to determine the upper tail of market drawdowns.
+#'   `"fractional"` (default) includes a fractional weight at the
+#'   tail boundary, while `"floor"` uses
+#'   `floor((1-alpha)*T)` observations.
 #'
 #' @return A numeric value representing the CDaR Beta coefficient.
-#'   Returns `NA` if the weighted sum of market losses is zero.
+#'   Returns `NA` if the weighted sum of market losses is zero or
+#'   if `tail_method = "floor"` selects no observations.
 #'
 #' @details
 #' Let \eqn{L_t^i} and \eqn{L_t^M} denote the asset and market losses,
@@ -36,15 +46,17 @@
 #' where \eqn{\omega_t} are observation weights determined by the
 #' upper tail of the market drawdown distribution.
 #'
-#' For \eqn{0 \leq \alpha < 1}, the total weight assigned to the
-#' observations is \eqn{(1-\alpha)T}. Observations with market
-#' drawdowns strictly above the tail boundary receive weight 1.
-#' The remaining weight is assigned to observations at the boundary.
+#' For the fractional method, the total weight assigned to the
+#' observations is \eqn{(1-\alpha)T}. The largest drawdowns receive
+#' weight 1, and the remaining weight is assigned to observations
+#' at the tail boundary. If several observations have the same
+#' drawdown at the boundary, the remaining weight is distributed
+#' equally among them.
 #'
-#' If several observations have the same market drawdown at the
-#' boundary, the remaining weight is distributed equally among them.
-#' This ensures that the total weight is preserved, including when
-#' the number of observations in the upper tail is not an integer.
+#' For the floor method, the total weight assigned to the observations
+#' is \eqn{\lfloor(1-\alpha)T\rfloor}. The largest drawdowns receive
+#' weight 1, with any remaining weight distributed equally among
+#' observations tied at the boundary.
 #'
 #' Asset and market losses are measured relative to the same
 #' market peak. The selection of observations is based exclusively
@@ -58,21 +70,22 @@
 #'   among tied maximum drawdowns.
 #' }
 #'
-#' The cumulative return paths and drawdown components are calculated
-#' using the internal drawdown beta calculation helper.
-#'
-#' If the weighted sum of market losses is zero, the function returns
-#' `NA`.
+#' If the weighted sum of market losses is zero, the function
+#' returns `NA`. The floor method also returns `NA` if it selects
+#' no observations.
 #'
 #' @examples
 #' r <- c(0.02, -0.03, 0.01, -0.04, 0.02)
 #' rm <- c(0.01, -0.02, 0.01, -0.03, 0.01)
 #'
-#' # CDaR Beta using the largest 10 percent of market drawdowns
+#' # CDaR Beta using the fractional method
 #' cdar_beta(r, rm, alpha = 0.9)
 #'
-#' # CDaR Beta using the largest 50 percent of market drawdowns
-#' cdar_beta(r, rm, alpha = 0.5)
+#' # CDaR Beta using the floor method
+#' cdar_beta(r, rm, alpha = 0.9, tail_method = "floor")
+#'
+#' # CDaR Beta without including the initial value
+#' cdar_beta(r, rm, alpha = 0.9, include_initial = FALSE)
 #'
 #' # CDaR Beta using geometrically compounded returns
 #' cdar_beta(r, rm, alpha = 0.9, compounded = TRUE)
@@ -87,9 +100,10 @@
 #'
 #' @export
 
-
 cdar_beta <- function(r, rm, alpha = 0.9,
-                      compounded = FALSE) {
+                      compounded = FALSE,
+                      include_initial = TRUE,
+                      tail_method = "fractional") {
   
   # Check alpha
   if (!is.numeric(alpha) || length(alpha) != 1 ||
@@ -97,9 +111,26 @@ cdar_beta <- function(r, rm, alpha = 0.9,
     stop("'alpha' must be a single number between 0 and 1.")
   }
   
+  # Check include_initial
+  if (!is.logical(include_initial) ||
+      length(include_initial) != 1 ||
+      is.na(include_initial)) {
+    stop("'include_initial' must be TRUE or FALSE.")
+  }
+  
+  # Check tail_method
+  if (!is.character(tail_method) ||
+      length(tail_method) != 1 ||
+      is.na(tail_method) ||
+      !tail_method %in% c("fractional", "floor")) {
+    stop("'tail_method' must be either 'fractional' or 'floor'.")
+  }
+  
   # Calculate drawdown beta components
   components <- .drawdown_beta_components(
-    r, rm, compounded = compounded
+    r, rm,
+    compounded = compounded,
+    include_initial = include_initial
   )
   
   asset_loss <- components$asset_loss
@@ -110,7 +141,12 @@ cdar_beta <- function(r, rm, alpha = 0.9,
   # Calculate observation weights
   weights <- numeric(T)
   
-  if (alpha == 1) {
+  if (alpha == 0) {
+    
+    # Include all observations
+    weights[] <- 1
+    
+  } else if (alpha == 1) {
     
     # Select the largest market drawdown(s)
     max_dd <- max(market_loss)
@@ -124,33 +160,75 @@ cdar_beta <- function(r, rm, alpha = 0.9,
     # Number of observations in the tail
     q <- (1 - alpha) * T
     
-    # Determine the boundary drawdown
-    sorted_dd <- sort(market_loss, decreasing = TRUE)
-    cutoff <- sorted_dd[ceiling(q)]
-    
-    # Identify observations above and at the boundary
-    above <- market_loss > cutoff
-    at_boundary <- market_loss == cutoff
-    
-    n_above <- sum(above)
-    n_boundary <- sum(at_boundary)
-    
-    # Assign weights
-    weights[above] <- 1
-    
-    boundary_weight <- (q - n_above) / n_boundary
-    boundary_weight <- max(0, min(1, boundary_weight))
-    
-    weights[at_boundary] <- boundary_weight
+    if (tail_method == "floor") {
+      
+      # Number of observations included in the tail
+      m <- floor(q)
+      
+      # No observations selected
+      if (m == 0) {
+        return(NA_real_)
+      }
+      
+      # Determine the boundary drawdown
+      sorted_dd <- sort(market_loss, decreasing = TRUE)
+      cutoff <- sorted_dd[m]
+      
+      above <- market_loss > cutoff
+      at_boundary <- market_loss == cutoff
+      
+      n_above <- sum(above)
+      n_boundary <- sum(at_boundary)
+      
+      # Assign weights
+      weights[above] <- 1
+      
+      boundary_weight <- (m - n_above) / n_boundary
+      weights[at_boundary] <- boundary_weight
+      
+    } else {
+      
+      # Fractional treatment
+      m <- floor(q)
+      
+      if (m == 0) {
+        
+        # All tail weight is assigned to the maximum drawdown(s)
+        cutoff <- max(market_loss)
+        
+        at_boundary <- market_loss == cutoff
+        weights[at_boundary] <- q / sum(at_boundary)
+        
+      } else {
+        
+        # Determine the boundary drawdown
+        sorted_dd <- sort(market_loss, decreasing = TRUE)
+        cutoff <- sorted_dd[m + 1]
+        
+        above <- market_loss > cutoff
+        at_boundary <- market_loss == cutoff
+        
+        n_above <- sum(above)
+        n_boundary <- sum(at_boundary)
+        
+        # Assign weights
+        weights[above] <- 1
+        
+        boundary_weight <- (q - n_above) / n_boundary
+        weights[at_boundary] <- boundary_weight
+      }
+    }
   }
   
   # Calculate numerator and denominator
   numerator <- sum(weights * asset_loss)
   denominator <- sum(weights * market_loss)
   
+  # Check denominator
   if (denominator == 0) {
     return(NA_real_)
   }
   
+  # Calculate CDaR Beta
   return(numerator / denominator)
 }

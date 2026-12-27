@@ -16,6 +16,10 @@
 #' @param compounded Logical. If `FALSE` (default), cumulative returns
 #'   are calculated as the cumulative sum of returns. If `TRUE`,
 #'   cumulative returns are calculated using geometric compounding.
+#' @param include_initial Logical. If `TRUE` (default), the initial
+#'   cumulative return value of zero is included as a potential
+#'   market peak. If `FALSE`, peak identification starts from the
+#'   first observed cumulative return.
 #'
 #' @return A numeric value representing the ERoD Beta coefficient.
 #'   Returns `NA` if the sum of selected market losses is zero.
@@ -74,7 +78,8 @@
 #' @export
 
 erod_beta <- function(r, rm, epsilon = 1e-6,
-                      compounded = FALSE) {
+                      compounded = FALSE,
+                      include_initial = TRUE) {
   
   # Check epsilon
   if (!is.numeric(epsilon) || length(epsilon) != 1 ||
@@ -82,9 +87,18 @@ erod_beta <- function(r, rm, epsilon = 1e-6,
     stop("'epsilon' must be a non-negative number.")
   }
   
+  # Check include_initial
+  if (!is.logical(include_initial) ||
+      length(include_initial) != 1 ||
+      is.na(include_initial)) {
+    stop("'include_initial' must be TRUE or FALSE.")
+  }
+  
   # Calculate drawdown beta components
   components <- .drawdown_beta_components(
-    r, rm, compounded = compounded
+    r, rm,
+    compounded = compounded,
+    include_initial = include_initial
   )
   
   # Select periods based on market drawdown

@@ -4,7 +4,7 @@
 \alias{erod_beta}
 \title{Calculate Expected Regret of Drawdown Beta}
 \usage{
-erod_beta(r, rm, epsilon = 1e-06, compounded = FALSE)
+erod_beta(r, rm, epsilon = 1e-06, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -20,6 +20,11 @@ drawdown threshold used to select periods. The default is
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included as a potential
+market peak. If \code{FALSE}, peak identification starts from the
+first observed cumulative return.}
 }
 \value{
 A numeric value representing the ERoD Beta coefficient.
