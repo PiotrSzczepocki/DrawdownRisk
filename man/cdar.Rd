@@ -4,7 +4,7 @@
 \alias{cdar}
 \title{Calculate Conditional Drawdown-at-Risk (CDaR)}
 \usage{
-cdar(r, alpha = 0.9, compounded = FALSE)
+cdar(r, alpha = 0.9, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -17,6 +17,11 @@ The default is 0.9.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included when calculating
+drawdowns. If \code{FALSE}, only observed cumulative returns are
+considered.}
 }
 \value{
 A numeric value representing the Conditional Drawdown-at-Risk.
@@ -58,19 +63,15 @@ Special cases:
 }
 
 The drawdown series is calculated using \code{\link[=drawdown]{drawdown()}}, with the
-same choice of compounded or uncompounded cumulative returns.
+same choices of compounded returns and initial value treatment.
 }
 \examples{
 r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
 
-# CDaR at the 90\% confidence level
 cdar(r, alpha = 0.9)
-
-# CDaR at the 50\% confidence level
 cdar(r, alpha = 0.5)
-
-# CDaR using geometrically compounded returns
 cdar(r, alpha = 0.9, compounded = TRUE)
+cdar(r, alpha = 0.9, include_initial = FALSE)
 
 }
 \references{

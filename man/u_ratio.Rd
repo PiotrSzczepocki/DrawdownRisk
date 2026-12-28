@@ -4,13 +4,18 @@
 \alias{u_ratio}
 \title{U-ratio}
 \usage{
-u_ratio(r, compounded = FALSE)
+u_ratio(r, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{Numeric vector of returns.}
 
 \item{compounded}{Logical. If TRUE, cumulative returns are compounded.
 If FALSE, cumulative returns are calculated as sums.}
+
+\item{include_initial}{Logical. If TRUE (default), the initial
+cumulative return value of zero is included when identifying
+drawdowns. If FALSE, only observed cumulative returns are
+considered.}
 }
 \value{
 U-ratio.
@@ -22,5 +27,9 @@ to average daily drawdown divided by average drawdown length.
 \examples{
 r <- c(0.10, -0.02, -0.02, 0.05, 0.03)
 u_ratio(r)
+u_ratio(r, include_initial = FALSE)
 
+}
+\seealso{
+\code{\link[=average_drawdown]{average_drawdown()}}, \code{\link[=average_drawdown_length]{average_drawdown_length()}}
 }

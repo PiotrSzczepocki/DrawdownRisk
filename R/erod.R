@@ -12,6 +12,9 @@
 #' @param compounded Logical. If `FALSE` (default), cumulative returns
 #'   are calculated as the cumulative sum of returns. If `TRUE`,
 #'   cumulative returns are calculated using geometric compounding.
+#' @param include_initial Logical. If `TRUE` (default), the initial
+#'   investment value is included when calculating drawdowns.
+#'   If `FALSE`, drawdowns are calculated using only observed values.
 #'
 #' @return A numeric value representing the Expected Regret of Drawdown.
 #'
@@ -37,7 +40,7 @@
 #' When \eqn{\epsilon=0}, ERoD equals the average absolute drawdown.
 #'
 #' The drawdown series is calculated using [drawdown()], with the
-#' same choice of compounded or uncompounded cumulative returns.
+#' same choice of compounded returns and initial investment value.
 #'
 #' @examples
 #' r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
@@ -51,6 +54,9 @@
 #' # ERoD using geometrically compounded returns
 #' erod(r, epsilon = 0.02, compounded = TRUE)
 #'
+#' # ERoD excluding the initial investment value
+#' erod(r, include_initial = FALSE)
+#'
 #' @seealso [drawdown()], [average_drawdown()], [cdar()]
 #'
 #' @references
@@ -61,7 +67,8 @@
 #'
 #' @export
 
-erod <- function(r, epsilon = 0, compounded = FALSE) {
+erod <- function(r, epsilon = 0, compounded = FALSE,
+                 include_initial = TRUE) {
   
   # Check epsilon
   if (!is.numeric(epsilon) || length(epsilon) != 1 ||
@@ -70,7 +77,11 @@ erod <- function(r, epsilon = 0, compounded = FALSE) {
   }
   
   # Calculate drawdowns
-  dd <- as.numeric(drawdown(r, compounded = compounded))
+  dd <- as.numeric(drawdown(
+    r,
+    compounded = compounded,
+    include_initial = include_initial
+  ))
   
   # Calculate ERoD
   return(mean(pmax(dd - epsilon, 0)))

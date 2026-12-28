@@ -37,3 +37,31 @@ test_that("cdar_beta works with compounded returns", {
   expect_length(result, 1)
   expect_true(is.finite(result))
 })
+
+
+
+test_that("cdar_beta includes the initial investment value", {
+  r  <- c(-0.10, -0.10, 0.05)
+  rm <- c(-0.05, -0.05, 0.025)
+  
+  expect_equal(
+    cdar_beta(r, rm, alpha = 0.5),
+    2,
+    tolerance = 1e-7
+  )
+})
+
+test_that("cdar_beta can exclude the initial investment value", {
+  r  <- c(-0.10, -0.10, 0.05)
+  rm <- c(-0.05, -0.05, 0.025)
+  
+  expect_equal(
+    cdar_beta(
+      r, rm,
+      alpha = 0.5,
+      include_initial = FALSE
+    ),
+    2,
+    tolerance = 1e-7
+  )
+})

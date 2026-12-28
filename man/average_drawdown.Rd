@@ -4,7 +4,7 @@
 \alias{average_drawdown}
 \title{Calculate Average Absolute Drawdown}
 \usage{
-average_drawdown(r, compounded = FALSE)
+average_drawdown(r, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -13,6 +13,11 @@ a single series of returns.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included when calculating
+drawdowns. If \code{FALSE}, only observed cumulative returns are
+considered.}
 }
 \value{
 A numeric value representing the average absolute drawdown.
@@ -29,16 +34,14 @@ The average absolute drawdown is defined as:
 \deqn{AveDD = \frac{1}{T}\sum_{t=1}^{T}d_t.}
 
 The drawdown series is calculated using \code{\link[=drawdown]{drawdown()}}, with the
-same choice of compounded or uncompounded cumulative returns.
+same choices of compounded returns and initial value treatment.
 }
 \examples{
 r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
 
-# Average absolute drawdown using cumulative sums
 average_drawdown(r)
-
-# Average absolute drawdown using geometric compounding
 average_drawdown(r, compounded = TRUE)
+average_drawdown(r, include_initial = FALSE)
 
 }
 \seealso{

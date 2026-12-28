@@ -27,6 +27,26 @@ test_that("max_drawdown returns zero when there are no drawdowns", {
   )
 })
 
+test_that("max_drawdown includes the initial investment value", {
+  r <- c(-0.10, -0.10, 0.05)
+  
+  expect_equal(
+    max_drawdown(r),
+    0.20,
+    tolerance = 1e-7
+  )
+})
+
+test_that("max_drawdown can exclude the initial investment value", {
+  r <- c(-0.10, -0.10, 0.05)
+  
+  expect_equal(
+    max_drawdown(r, include_initial = FALSE),
+    0.10,
+    tolerance = 1e-7
+  )
+})
+
 test_that("max_drawdown works with xts objects", {
   skip_if_not_installed("xts")
   

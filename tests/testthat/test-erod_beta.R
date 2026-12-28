@@ -24,3 +24,27 @@ test_that("erod_beta returns NA when market drawdowns are zero", {
   
   expect_true(is.na(erod_beta(r, rm)))
 })
+
+
+
+test_that("erod_beta includes the initial investment value", {
+  r  <- c(-0.10, -0.10, 0.05)
+  rm <- c(-0.05, -0.05, 0.025)
+  
+  expect_equal(
+    erod_beta(r, rm, epsilon = 0),
+    2,
+    tolerance = 1e-7
+  )
+})
+
+test_that("erod_beta can exclude the initial investment value", {
+  r  <- c(-0.10, -0.10, 0.05)
+  rm <- c(-0.05, -0.05, 0.025)
+  
+  expect_equal(
+    erod_beta(r, rm, epsilon = 0, include_initial = FALSE),
+    2,
+    tolerance = 1e-7
+  )
+})

@@ -4,7 +4,7 @@
 \alias{max_drawdown}
 \title{Calculate Maximum Absolute Drawdown}
 \usage{
-max_drawdown(r, compounded = FALSE)
+max_drawdown(r, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -13,6 +13,11 @@ a single series of returns.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+cumulative return value of zero is included when calculating
+drawdowns. If \code{FALSE}, only observed cumulative returns are
+considered.}
 }
 \value{
 A numeric value representing the maximum absolute drawdown.
@@ -29,16 +34,14 @@ The maximum absolute drawdown is defined as:
 \deqn{MaxDD = \max_{1 \leq t \leq T} d_t.}
 
 The drawdown series is calculated using \code{\link[=drawdown]{drawdown()}}, with the
-same choice of compounded or uncompounded cumulative returns.
+same choices of compounded returns and initial value treatment.
 }
 \examples{
 r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
 
-# Maximum absolute drawdown using cumulative sums
 max_drawdown(r)
-
-# Maximum absolute drawdown using geometric compounding
 max_drawdown(r, compounded = TRUE)
+max_drawdown(r, include_initial = FALSE)
 
 }
 \seealso{

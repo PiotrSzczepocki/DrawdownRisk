@@ -4,7 +4,7 @@
 \alias{erod}
 \title{Calculate Expected Regret of Drawdown (ERoD)}
 \usage{
-erod(r, epsilon = 0, compounded = FALSE)
+erod(r, epsilon = 0, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
 \item{r}{A numeric vector, an xts object, or a zoo object containing
@@ -16,6 +16,10 @@ threshold. The default is 0.}
 \item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
 are calculated as the cumulative sum of returns. If \code{TRUE},
 cumulative returns are calculated using geometric compounding.}
+
+\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+investment value is included when calculating drawdowns.
+If \code{FALSE}, drawdowns are calculated using only observed values.}
 }
 \value{
 A numeric value representing the Expected Regret of Drawdown.
@@ -47,7 +51,7 @@ exceeding the threshold.
 When \eqn{\epsilon=0}, ERoD equals the average absolute drawdown.
 
 The drawdown series is calculated using \code{\link[=drawdown]{drawdown()}}, with the
-same choice of compounded or uncompounded cumulative returns.
+same choice of compounded returns and initial investment value.
 }
 \examples{
 r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
@@ -60,6 +64,9 @@ erod(r, epsilon = 0.02)
 
 # ERoD using geometrically compounded returns
 erod(r, epsilon = 0.02, compounded = TRUE)
+
+# ERoD excluding the initial investment value
+erod(r, include_initial = FALSE)
 
 }
 \references{
