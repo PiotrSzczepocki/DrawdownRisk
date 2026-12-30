@@ -10,19 +10,38 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// test_cpp
-double test_cpp();
-RcppExport SEXP _DrawdownRisk_test_cpp() {
+// cdar_beta_cpp
+double cdar_beta_cpp(NumericVector asset_loss, NumericVector market_loss, double alpha, bool fractional);
+RcppExport SEXP _DrawdownRisk_cdar_beta_cpp(SEXP asset_lossSEXP, SEXP market_lossSEXP, SEXP alphaSEXP, SEXP fractionalSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    rcpp_result_gen = Rcpp::wrap(test_cpp());
+    Rcpp::traits::input_parameter< NumericVector >::type asset_loss(asset_lossSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type market_loss(market_lossSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< bool >::type fractional(fractionalSEXP);
+    rcpp_result_gen = Rcpp::wrap(cdar_beta_cpp(asset_loss, market_loss, alpha, fractional));
+    return rcpp_result_gen;
+END_RCPP
+}
+// drawdown_beta_components_cpp
+List drawdown_beta_components_cpp(NumericVector r, NumericVector rm, bool compounded, bool include_initial);
+RcppExport SEXP _DrawdownRisk_drawdown_beta_components_cpp(SEXP rSEXP, SEXP rmSEXP, SEXP compoundedSEXP, SEXP include_initialSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type r(rSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type rm(rmSEXP);
+    Rcpp::traits::input_parameter< bool >::type compounded(compoundedSEXP);
+    Rcpp::traits::input_parameter< bool >::type include_initial(include_initialSEXP);
+    rcpp_result_gen = Rcpp::wrap(drawdown_beta_components_cpp(r, rm, compounded, include_initial));
     return rcpp_result_gen;
 END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_DrawdownRisk_test_cpp", (DL_FUNC) &_DrawdownRisk_test_cpp, 0},
+    {"_DrawdownRisk_cdar_beta_cpp", (DL_FUNC) &_DrawdownRisk_cdar_beta_cpp, 4},
+    {"_DrawdownRisk_drawdown_beta_components_cpp", (DL_FUNC) &_DrawdownRisk_drawdown_beta_components_cpp, 4},
     {NULL, NULL, 0}
 };
 

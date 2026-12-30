@@ -133,102 +133,11 @@ cdar_beta <- function(r, rm, alpha = 0.9,
     include_initial = include_initial
   )
   
-  asset_loss <- components$asset_loss
-  market_loss <- components$market_loss
-  
-  T <- length(market_loss)
-  
-  # Calculate observation weights
-  weights <- numeric(T)
-  
-  if (alpha == 0) {
-    
-    # Include all observations
-    weights[] <- 1
-    
-  } else if (alpha == 1) {
-    
-    # Select the largest market drawdown(s)
-    max_dd <- max(market_loss)
-    selected <- market_loss == max_dd
-    
-    # Treat tied maximum drawdowns equally
-    weights[selected] <- 1 / sum(selected)
-    
-  } else {
-    
-    # Number of observations in the tail
-    q <- (1 - alpha) * T
-    
-    if (tail_method == "floor") {
-      
-      # Number of observations included in the tail
-      m <- floor(q)
-      
-      # No observations selected
-      if (m == 0) {
-        return(NA_real_)
-      }
-      
-      # Determine the boundary drawdown
-      sorted_dd <- sort(market_loss, decreasing = TRUE)
-      cutoff <- sorted_dd[m]
-      
-      above <- market_loss > cutoff
-      at_boundary <- market_loss == cutoff
-      
-      n_above <- sum(above)
-      n_boundary <- sum(at_boundary)
-      
-      # Assign weights
-      weights[above] <- 1
-      
-      boundary_weight <- (m - n_above) / n_boundary
-      weights[at_boundary] <- boundary_weight
-      
-    } else {
-      
-      # Fractional treatment
-      m <- floor(q)
-      
-      if (m == 0) {
-        
-        # All tail weight is assigned to the maximum drawdown(s)
-        cutoff <- max(market_loss)
-        
-        at_boundary <- market_loss == cutoff
-        weights[at_boundary] <- q / sum(at_boundary)
-        
-      } else {
-        
-        # Determine the boundary drawdown
-        sorted_dd <- sort(market_loss, decreasing = TRUE)
-        cutoff <- sorted_dd[m + 1]
-        
-        above <- market_loss > cutoff
-        at_boundary <- market_loss == cutoff
-        
-        n_above <- sum(above)
-        n_boundary <- sum(at_boundary)
-        
-        # Assign weights
-        weights[above] <- 1
-        
-        boundary_weight <- (q - n_above) / n_boundary
-        weights[at_boundary] <- boundary_weight
-      }
-    }
-  }
-  
-  # Calculate numerator and denominator
-  numerator <- sum(weights * asset_loss)
-  denominator <- sum(weights * market_loss)
-  
-  # Check denominator
-  if (denominator == 0) {
-    return(NA_real_)
-  }
-  
-  # Calculate CDaR Beta
-  return(numerator / denominator)
+  # Calculate CDaR Beta in C++
+  cdar_beta_cpp(
+    asset_loss = components$asset_loss,
+    market_loss = components$market_loss,
+    alpha = alpha,
+    fractional = (tail_method == "fractional")
+  )
 }
