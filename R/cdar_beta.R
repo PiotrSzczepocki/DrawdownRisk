@@ -2,104 +2,27 @@
 #' Calculate Conditional Drawdown-at-Risk Beta
 #'
 #' Calculates the Conditional Drawdown-at-Risk (CDaR) Beta coefficient
-#' for an asset relative to a market benchmark. The coefficient compares
-#' asset and market losses during periods associated with the largest
-#' market drawdowns.
+#' for one or multiple assets relative to a market benchmark.
 #'
-#' @param r A numeric vector, an xts object, or a zoo object containing
-#'   asset returns.
-#' @param rm A numeric vector, an xts object, or a zoo object containing
-#'   market benchmark returns.
-#' @param alpha Numeric confidence level between 0 and 1 specifying
-#'   the fraction of the largest market drawdowns to be included.
-#'   The default is 0.9, corresponding to the largest 10 percent
-#'   of market drawdowns.
-#' @param compounded Logical. If `FALSE` (default), cumulative returns
-#'   are calculated as the cumulative sum of returns. If `TRUE`,
-#'   cumulative returns are calculated using geometric compounding.
-#' @param include_initial Logical. If `TRUE` (default), the initial
+#' @param r Numeric vector, numeric matrix, xts or zoo object
+#'   containing asset returns. Each column represents a separate asset.
+#' @param rm Numeric vector, xts or zoo object containing market returns.
+#'   Must contain exactly one return series.
+#' @param alpha Numeric confidence level between 0 and 1.
+#'   Default is 0.9.
+#' @param compounded Logical. If FALSE (default), cumulative returns
+#'   are calculated as cumulative sums. If TRUE, geometric compounding
+#'   is used.
+#' @param include_initial Logical. If TRUE (default), the initial
 #'   cumulative return value of zero is included when identifying
-#'   market peaks. If `FALSE`, peak identification starts from the
-#'   first observation.
-#' @param tail_method Character string specifying the method used
-#'   to determine the upper tail of market drawdowns.
-#'   `"fractional"` (default) includes a fractional weight at the
-#'   tail boundary, while `"floor"` uses
-#'   `floor((1-alpha)*T)` observations.
+#'   market peaks.
+#' @param tail_method Character string specifying the tail method:
+#'   "fractional" (default) or "floor".
 #'
-#' @return A numeric value representing the CDaR Beta coefficient.
-#'   Returns `NA` if the weighted sum of market losses is zero or
-#'   if `tail_method = "floor"` selects no observations.
-#'
-#' @details
-#' Let \eqn{L_t^i} and \eqn{L_t^M} denote the asset and market losses,
-#' respectively, measured relative to the most recent market peak.
-#'
-#' The CDaR Beta coefficient is defined as:
-#'
-#' \deqn{
-#' \beta_{\mathrm{CDaR}_{\alpha}}^i =
-#' \frac{\sum_{t=1}^{T}\omega_t L_t^i}
-#' {\sum_{t=1}^{T}\omega_t L_t^M},
-#' }
-#'
-#' where \eqn{\omega_t} are observation weights determined by the
-#' upper tail of the market drawdown distribution.
-#'
-#' For the fractional method, the total weight assigned to the
-#' observations is \eqn{(1-\alpha)T}. The largest drawdowns receive
-#' weight 1, and the remaining weight is assigned to observations
-#' at the tail boundary. If several observations have the same
-#' drawdown at the boundary, the remaining weight is distributed
-#' equally among them.
-#'
-#' For the floor method, the total weight assigned to the observations
-#' is \eqn{\lfloor(1-\alpha)T\rfloor}. The largest drawdowns receive
-#' weight 1, with any remaining weight distributed equally among
-#' observations tied at the boundary.
-#'
-#' Asset and market losses are measured relative to the same
-#' market peak. The selection of observations is based exclusively
-#' on market drawdowns.
-#'
-#' Special cases:
-#' \itemize{
-#'   \item If \eqn{\alpha=0}, all observations receive weight 1.
-#'   \item If \eqn{\alpha=1}, only observations corresponding to
-#'   the maximum market drawdown receive weight, distributed equally
-#'   among tied maximum drawdowns.
-#' }
-#'
-#' If the weighted sum of market losses is zero, the function
-#' returns `NA`. The floor method also returns `NA` if it selects
-#' no observations.
-#'
-#' @examples
-#' r <- c(0.02, -0.03, 0.01, -0.04, 0.02)
-#' rm <- c(0.01, -0.02, 0.01, -0.03, 0.01)
-#'
-#' # CDaR Beta using the fractional method
-#' cdar_beta(r, rm, alpha = 0.9)
-#'
-#' # CDaR Beta using the floor method
-#' cdar_beta(r, rm, alpha = 0.9, tail_method = "floor")
-#'
-#' # CDaR Beta without including the initial value
-#' cdar_beta(r, rm, alpha = 0.9, include_initial = FALSE)
-#'
-#' # CDaR Beta using geometrically compounded returns
-#' cdar_beta(r, rm, alpha = 0.9, compounded = TRUE)
-#'
-#' @seealso [erod_beta()], [cdar()], [erod()]
-#'
-#' @references
-#' Ding, R. and Uryasev, S. (2022).
-#' Drawdown Beta and Portfolio Optimization.
-#' *Quantitative Finance*, 22(7), 1265-1276.
-#' DOI: \doi{10.1080/14697688.2022.2037698}
+#' @return A numeric value for one asset, or a named numeric vector
+#'   for multiple assets.
 #'
 #' @export
-
 cdar_beta <- function(r, rm, alpha = 0.9,
                       compounded = FALSE,
                       include_initial = TRUE,
@@ -126,18 +49,94 @@ cdar_beta <- function(r, rm, alpha = 0.9,
     stop("'tail_method' must be either 'fractional' or 'floor'.")
   }
   
-  # Calculate drawdown beta components
-  components <- .drawdown_beta_components(
-    r, rm,
-    compounded = compounded,
-    include_initial = include_initial
-  )
+  # Check input types
+  valid_r <- is.numeric(r) ||
+    is.matrix(r) ||
+    xts::is.xts(r) ||
+    zoo::is.zoo(r)
   
-  # Calculate CDaR Beta in C++
-  cdar_beta_cpp(
-    asset_loss = components$asset_loss,
-    market_loss = components$market_loss,
-    alpha = alpha,
-    fractional = (tail_method == "fractional")
-  )
+  valid_rm <- is.numeric(rm) ||
+    xts::is.xts(rm) ||
+    zoo::is.zoo(rm)
+  
+  if (!valid_r || !valid_rm) {
+    stop("Both inputs must be numeric vectors, a numeric matrix, ",
+         "xts or zoo objects.")
+  }
+  
+  # Extract asset returns
+  R <- if (xts::is.xts(r) || zoo::is.zoo(r)) {
+    zoo::coredata(r)
+  } else {
+    r
+  }
+  
+  if (is.null(dim(R))) {
+    R <- matrix(R, ncol = 1)
+  }
+  
+  if (!is.numeric(R) || length(dim(R)) != 2) {
+    stop("'r' must contain numeric return series.")
+  }
+  
+  # Extract market returns
+  rm_values <- if (xts::is.xts(rm) || zoo::is.zoo(rm)) {
+    as.numeric(zoo::coredata(rm))
+  } else {
+    as.numeric(rm)
+  }
+  
+  if (length(rm_values) != NROW(rm)) {
+    stop("'rm' must contain exactly one return series.")
+  }
+  
+  if (NROW(R) != length(rm_values)) {
+    stop("Asset and market returns must have the same number of observations.")
+  }
+  
+  if (any(!is.finite(R)) || any(!is.finite(rm_values))) {
+    stop("Inputs must not contain NA, NaN or infinite values.")
+  }
+  
+  # Check index compatibility
+  if ((xts::is.xts(r) || zoo::is.zoo(r)) &&
+      (xts::is.xts(rm) || zoo::is.zoo(rm))) {
+    
+    if (!identical(zoo::index(r), zoo::index(rm))) {
+      stop("Asset and market series must have identical indexes.")
+    }
+  }
+  
+  # Calculate CDaR Beta for each asset
+  beta <- numeric(NCOL(R))
+  
+  for (j in seq_len(NCOL(R))) {
+    
+    components <- .drawdown_beta_components(
+      r = R[, j],
+      rm = rm_values,
+      compounded = compounded,
+      include_initial = include_initial
+    )
+    
+    beta[j] <- cdar_beta_cpp(
+      asset_loss = components$asset_loss,
+      market_loss = components$market_loss,
+      alpha = alpha,
+      fractional = (tail_method == "fractional")
+    )
+  }
+  
+  # Preserve asset names
+  asset_names <- colnames(R)
+  
+  if (!is.null(asset_names)) {
+    names(beta) <- asset_names
+  }
+  
+  if (NCOL(R) == 1) {
+    return(as.numeric(beta))
+  }
+  
+  return(beta)
 }

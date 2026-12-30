@@ -14,109 +14,31 @@ cdar_beta(
 )
 }
 \arguments{
-\item{r}{A numeric vector, an xts object, or a zoo object containing
-asset returns.}
+\item{r}{Numeric vector, numeric matrix, xts or zoo object
+containing asset returns. Each column represents a separate asset.}
 
-\item{rm}{A numeric vector, an xts object, or a zoo object containing
-market benchmark returns.}
+\item{rm}{Numeric vector, xts or zoo object containing market returns.
+Must contain exactly one return series.}
 
-\item{alpha}{Numeric confidence level between 0 and 1 specifying
-the fraction of the largest market drawdowns to be included.
-The default is 0.9, corresponding to the largest 10 percent
-of market drawdowns.}
+\item{alpha}{Numeric confidence level between 0 and 1.
+Default is 0.9.}
 
-\item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
-are calculated as the cumulative sum of returns. If \code{TRUE},
-cumulative returns are calculated using geometric compounding.}
+\item{compounded}{Logical. If FALSE (default), cumulative returns
+are calculated as cumulative sums. If TRUE, geometric compounding
+is used.}
 
-\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+\item{include_initial}{Logical. If TRUE (default), the initial
 cumulative return value of zero is included when identifying
-market peaks. If \code{FALSE}, peak identification starts from the
-first observation.}
+market peaks.}
 
-\item{tail_method}{Character string specifying the method used
-to determine the upper tail of market drawdowns.
-\code{"fractional"} (default) includes a fractional weight at the
-tail boundary, while \code{"floor"} uses
-\code{floor((1-alpha)*T)} observations.}
+\item{tail_method}{Character string specifying the tail method:
+"fractional" (default) or "floor".}
 }
 \value{
-A numeric value representing the CDaR Beta coefficient.
-Returns \code{NA} if the weighted sum of market losses is zero or
-if \code{tail_method = "floor"} selects no observations.
+A numeric value for one asset, or a named numeric vector
+for multiple assets.
 }
 \description{
 Calculates the Conditional Drawdown-at-Risk (CDaR) Beta coefficient
-for an asset relative to a market benchmark. The coefficient compares
-asset and market losses during periods associated with the largest
-market drawdowns.
-}
-\details{
-Let \eqn{L_t^i} and \eqn{L_t^M} denote the asset and market losses,
-respectively, measured relative to the most recent market peak.
-
-The CDaR Beta coefficient is defined as:
-
-\deqn{
-\beta_{\mathrm{CDaR}_{\alpha}}^i =
-\frac{\sum_{t=1}^{T}\omega_t L_t^i}
-{\sum_{t=1}^{T}\omega_t L_t^M},
-}
-
-where \eqn{\omega_t} are observation weights determined by the
-upper tail of the market drawdown distribution.
-
-For the fractional method, the total weight assigned to the
-observations is \eqn{(1-\alpha)T}. The largest drawdowns receive
-weight 1, and the remaining weight is assigned to observations
-at the tail boundary. If several observations have the same
-drawdown at the boundary, the remaining weight is distributed
-equally among them.
-
-For the floor method, the total weight assigned to the observations
-is \eqn{\lfloor(1-\alpha)T\rfloor}. The largest drawdowns receive
-weight 1, with any remaining weight distributed equally among
-observations tied at the boundary.
-
-Asset and market losses are measured relative to the same
-market peak. The selection of observations is based exclusively
-on market drawdowns.
-
-Special cases:
-\itemize{
-\item If \eqn{\alpha=0}, all observations receive weight 1.
-\item If \eqn{\alpha=1}, only observations corresponding to
-the maximum market drawdown receive weight, distributed equally
-among tied maximum drawdowns.
-}
-
-If the weighted sum of market losses is zero, the function
-returns \code{NA}. The floor method also returns \code{NA} if it selects
-no observations.
-}
-\examples{
-r <- c(0.02, -0.03, 0.01, -0.04, 0.02)
-rm <- c(0.01, -0.02, 0.01, -0.03, 0.01)
-
-# CDaR Beta using the fractional method
-cdar_beta(r, rm, alpha = 0.9)
-
-# CDaR Beta using the floor method
-cdar_beta(r, rm, alpha = 0.9, tail_method = "floor")
-
-# CDaR Beta without including the initial value
-cdar_beta(r, rm, alpha = 0.9, include_initial = FALSE)
-
-# CDaR Beta using geometrically compounded returns
-cdar_beta(r, rm, alpha = 0.9, compounded = TRUE)
-
-}
-\references{
-Ding, R. and Uryasev, S. (2022).
-Drawdown Beta and Portfolio Optimization.
-\emph{Quantitative Finance}, 22(7), 1265-1276.
-DOI: \doi{10.1080/14697688.2022.2037698}
-}
-\seealso{
-\code{\link[=erod_beta]{erod_beta()}}, \code{\link[=cdar]{cdar()}}, \code{\link[=erod]{erod()}}
+for one or multiple assets relative to a market benchmark.
 }

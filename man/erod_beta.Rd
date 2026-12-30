@@ -7,85 +7,28 @@
 erod_beta(r, rm, epsilon = 1e-06, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
-\item{r}{A numeric vector, an xts object, or a zoo object containing
-asset returns.}
+\item{r}{Numeric vector, numeric matrix, xts or zoo object
+containing asset returns. Each column represents a separate asset.}
 
-\item{rm}{A numeric vector, an xts object, or a zoo object containing
-market benchmark returns.}
+\item{rm}{Numeric vector, xts or zoo object containing market returns.
+Must contain exactly one return series.}
 
 \item{epsilon}{Non-negative numeric value specifying the market
-drawdown threshold used to select periods. The default is
-\eqn{10^{-6}}.}
+drawdown threshold. Default is 1e-6.}
 
-\item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
-are calculated as the cumulative sum of returns. If \code{TRUE},
-cumulative returns are calculated using geometric compounding.}
+\item{compounded}{Logical. If FALSE (default), cumulative returns
+are calculated as cumulative sums. If TRUE, geometric compounding
+is used.}
 
-\item{include_initial}{Logical. If \code{TRUE} (default), the initial
+\item{include_initial}{Logical. If TRUE (default), the initial
 cumulative return value of zero is included as a potential
-market peak. If \code{FALSE}, peak identification starts from the
-first observed cumulative return.}
+market peak.}
 }
 \value{
-A numeric value representing the ERoD Beta coefficient.
-Returns \code{NA} if the sum of selected market losses is zero.
+A numeric value for one asset, or a named numeric vector
+for multiple assets.
 }
 \description{
 Calculates the Expected Regret of Drawdown (ERoD) Beta coefficient
-for an asset relative to a market benchmark. The coefficient
-compares asset and market losses during periods when the market
-drawdown reaches or exceeds a specified threshold.
-}
-\details{
-Let \eqn{d_t^M} denote the absolute market drawdown at time \eqn{t},
-and let \eqn{L_t^i} and \eqn{L_t^M} denote the asset and market
-losses, respectively, measured relative to the most recent market
-peak.
-
-The ERoD Beta coefficient is defined as:
-
-\deqn{
-\beta_{\mathrm{ERoD}_{\epsilon}}^i =
-\frac{
-\sum_{t=1}^{T} I(d_t^M \geq \epsilon)L_t^i
-}{
-\sum_{t=1}^{T} I(d_t^M \geq \epsilon)L_t^M
-}.
-}
-
-Here, \eqn{I(\cdot)} is the indicator function and
-\eqn{\epsilon} is the market drawdown threshold.
-
-Both asset and market losses are measured relative to the same
-market peak. The selected periods are determined exclusively
-by the market drawdown.
-
-If the denominator is zero, the function returns \code{NA}.
-
-The cumulative return paths and drawdown components are calculated
-using the internal drawdown beta calculation helper, with the
-selected method of cumulative return calculation.
-}
-\examples{
-r <- c(0.02, -0.03, 0.01, -0.04, 0.02)
-rm <- c(0.01, -0.02, 0.01, -0.03, 0.01)
-
-# ERoD Beta with the default threshold
-erod_beta(r, rm)
-
-# ERoD Beta with a zero threshold
-erod_beta(r, rm, epsilon = 0)
-
-# ERoD Beta using geometrically compounded returns
-erod_beta(r, rm, epsilon = 1e-6, compounded = TRUE)
-
-}
-\references{
-Ding, R. and Uryasev, S. (2022).
-Drawdown Beta and Portfolio Optimization.
-\emph{Quantitative Finance}, 22(7), 1265-1276.
-DOI: \doi{10.1080/14697688.2022.2037698}
-}
-\seealso{
-\code{\link[=erod]{erod()}}, \code{\link[=cdar_beta]{cdar_beta()}}, \code{\link[=cdar]{cdar()}}
+for one or multiple assets relative to a market benchmark.
 }

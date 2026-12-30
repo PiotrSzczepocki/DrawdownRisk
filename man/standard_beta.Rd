@@ -7,21 +7,43 @@
 standard_beta(r, rm)
 }
 \arguments{
-\item{r}{Numeric vector, xts or zoo object containing asset returns.}
+\item{r}{Numeric vector, numeric matrix, xts or zoo object
+containing asset returns. Each column represents a separate
+asset when multiple series are supplied.}
 
-\item{rm}{Numeric vector, xts or zoo object containing market returns.}
+\item{rm}{Numeric vector, xts or zoo object containing
+market returns. Must contain exactly one return series.}
 }
 \value{
-A numeric value representing the standard beta coefficient.
+A numeric value representing the standard beta
+coefficient for a single asset. For multiple assets,
+a named numeric vector of beta coefficients is returned,
+with names corresponding to the columns of \code{r}
+when available.
 }
 \description{
 Calculates the standard beta coefficient as the covariance
 between asset and market returns divided by the variance
 of market returns.
 }
+\details{
+The function supports both a single asset return series and
+multiple asset return series supplied as a numeric matrix,
+xts or zoo object. When multiple asset series are provided,
+beta coefficients are calculated simultaneously using
+matrix operations.
+}
 \examples{
+# Single asset
 r <- c(0.02, -0.01, 0.03, -0.02, 0.01)
 rm <- c(0.01, -0.02, 0.02, -0.01, 0.01)
 standard_beta(r, rm)
+
+# Multiple assets
+R <- cbind(
+  Asset1 = r,
+  Asset2 = c(0.01, -0.02, 0.02, -0.01, 0.03)
+)
+standard_beta(R, rm)
 
 }
