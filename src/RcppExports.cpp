@@ -10,6 +10,20 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
+// cdar_cpp
+double cdar_cpp(NumericVector r, double alpha, bool compounded, bool include_initial);
+RcppExport SEXP _DrawdownRisk_cdar_cpp(SEXP rSEXP, SEXP alphaSEXP, SEXP compoundedSEXP, SEXP include_initialSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type r(rSEXP);
+    Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
+    Rcpp::traits::input_parameter< bool >::type compounded(compoundedSEXP);
+    Rcpp::traits::input_parameter< bool >::type include_initial(include_initialSEXP);
+    rcpp_result_gen = Rcpp::wrap(cdar_cpp(r, alpha, compounded, include_initial));
+    return rcpp_result_gen;
+END_RCPP
+}
 // cdar_beta_cpp
 double cdar_beta_cpp(NumericVector asset_loss, NumericVector market_loss, double alpha, bool fractional);
 RcppExport SEXP _DrawdownRisk_cdar_beta_cpp(SEXP asset_lossSEXP, SEXP market_lossSEXP, SEXP alphaSEXP, SEXP fractionalSEXP) {
@@ -21,6 +35,19 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type alpha(alphaSEXP);
     Rcpp::traits::input_parameter< bool >::type fractional(fractionalSEXP);
     rcpp_result_gen = Rcpp::wrap(cdar_beta_cpp(asset_loss, market_loss, alpha, fractional));
+    return rcpp_result_gen;
+END_RCPP
+}
+// drawdown_cpp
+NumericVector drawdown_cpp(NumericVector r, bool compounded, bool include_initial);
+RcppExport SEXP _DrawdownRisk_drawdown_cpp(SEXP rSEXP, SEXP compoundedSEXP, SEXP include_initialSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type r(rSEXP);
+    Rcpp::traits::input_parameter< bool >::type compounded(compoundedSEXP);
+    Rcpp::traits::input_parameter< bool >::type include_initial(include_initialSEXP);
+    rcpp_result_gen = Rcpp::wrap(drawdown_cpp(r, compounded, include_initial));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -40,7 +67,9 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
+    {"_DrawdownRisk_cdar_cpp", (DL_FUNC) &_DrawdownRisk_cdar_cpp, 4},
     {"_DrawdownRisk_cdar_beta_cpp", (DL_FUNC) &_DrawdownRisk_cdar_beta_cpp, 4},
+    {"_DrawdownRisk_drawdown_cpp", (DL_FUNC) &_DrawdownRisk_drawdown_cpp, 3},
     {"_DrawdownRisk_drawdown_beta_components_cpp", (DL_FUNC) &_DrawdownRisk_drawdown_beta_components_cpp, 4},
     {NULL, NULL, 0}
 };

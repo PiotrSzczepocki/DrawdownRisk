@@ -2,60 +2,32 @@
 % Please edit documentation in R/drawdown.R
 \name{drawdown}
 \alias{drawdown}
-\title{Calculate Absolute Drawdowns}
+\title{Calculate drawdown}
 \usage{
 drawdown(r, compounded = FALSE, include_initial = TRUE)
 }
 \arguments{
-\item{r}{A numeric vector, an xts object, or a zoo object containing
-a single series of returns.}
+\item{r}{Numeric vector, xts or zoo object containing returns.}
 
-\item{compounded}{Logical. If \code{FALSE} (default), cumulative returns
-are calculated as the cumulative sum of returns. If \code{TRUE},
-cumulative returns are calculated using geometric compounding.}
+\item{compounded}{Logical. If TRUE, returns are compounded geometrically.
+If FALSE, returns are accumulated arithmetically.}
 
-\item{include_initial}{Logical. If \code{TRUE} (default), the initial
-cumulative return value of zero is included when calculating
-the running maximum. If \code{FALSE}, only observed cumulative returns
-are considered.}
+\item{include_initial}{Logical. If TRUE, the initial wealth level of zero
+is included when calculating the running maximum. If FALSE, the running
+maximum is calculated only from observed wealth values.}
 }
 \value{
-An object containing the absolute drawdown series.
-If \code{r} is a numeric vector, a numeric vector is returned.
-If \code{r} is an xts or zoo object, the returned object preserves
-the original time index and has a column named "drawdown".
+A numeric vector, xts or zoo object containing drawdown values.
 }
 \description{
-Calculates the absolute drawdown series from a vector of returns.
-Drawdowns are defined as the difference between the running maximum
-of cumulative returns and the current cumulative return.
-}
-\details{
-The cumulative return series can be calculated using either
-uncompounded or compounded returns.
-
-Let w_t denote the cumulative return at time t.
-
-For \code{include_initial = TRUE}:
-\deqn{d_t = \max_{0 \leq s \leq t} w_s - w_t,}
-where w_0 = 0.
-
-For \code{include_initial = FALSE}:
-\deqn{d_t = \max_{1 \leq s \leq t} w_s - w_t.}
-
-For \code{compounded = FALSE}:
-\deqn{w_t = \sum_{j=1}^{t} r_j.}
-
-For \code{compounded = TRUE}:
-\deqn{w_t = \prod_{j=1}^{t}(1+r_j)-1.}
+Calculates the drawdown series from a vector of returns.
 }
 \examples{
-r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
-
-# Including the initial value
+r <- c(0.10, -0.05, -0.10, 0.08)
 drawdown(r)
 
-# Excluding the initial value
+drawdown(r, compounded = TRUE)
+
 drawdown(r, include_initial = FALSE)
 
 }

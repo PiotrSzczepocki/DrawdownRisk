@@ -1,4 +1,5 @@
 
+
 #' Calculate Conditional Drawdown-at-Risk (CDaR)
 #'
 #' Calculates the Conditional Drawdown-at-Risk (CDaR) from a vector
@@ -81,44 +82,60 @@ cdar <- function(r, alpha = 0.9, compounded = FALSE,
     stop("'alpha' must be a single number between 0 and 1.")
   }
   
-  # Calculate drawdowns
-  dd <- as.numeric(drawdown(
-    r,
+  # Check input type
+  if (!is.numeric(r) &&
+      !xts::is.xts(r) &&
+      !zoo::is.zoo(r)) {
+    stop("'r' must be a numeric vector, xts or zoo object.")
+  }
+  
+  # Check compounded
+  if (!is.logical(compounded) ||
+      length(compounded) != 1 ||
+      is.na(compounded)) {
+    stop("'compounded' must be TRUE or FALSE.")
+  }
+  
+  # Check include_initial
+  if (!is.logical(include_initial) ||
+      length(include_initial) != 1 ||
+      is.na(include_initial)) {
+    stop("'include_initial' must be TRUE or FALSE.")
+  }
+  
+  # Extract data
+  if (xts::is.xts(r) || zoo::is.zoo(r)) {
+    r_values <- zoo::coredata(r)
+  } else {
+    r_values <- r
+  }
+  
+  # Check dimensions and data
+  if (!is.numeric(r_values) ||
+      length(r_values) == 0 ||
+      (length(dim(r_values)) == 2 && NCOL(r_values) != 1) ||
+      length(dim(r_values)) > 2) {
+    stop("'r' must contain non-empty numeric data.")
+  }
+  
+  # Convert to numeric vector
+  r_values <- as.numeric(r_values)
+  
+  # Check finite values
+  if (any(!is.finite(r_values))) {
+    stop("'r' must contain only finite values.")
+  }
+  
+  # Check compounded returns
+  if (compounded && any(r_values <= -1)) {
+    stop("Returns must be greater than -1 when compounded = TRUE.")
+  }
+  
+  # Calculate CDaR using C++
+  cdar_cpp(
+    r = r_values,
+    alpha = alpha,
     compounded = compounded,
     include_initial = include_initial
-  ))
-  
-  # Special cases
-  if (alpha == 0) {
-    return(mean(dd))
-  }
-  
-  if (alpha == 1) {
-    return(max(dd))
-  }
-  
-  # Sort drawdowns in decreasing order
-  dd_sorted <- sort(dd, decreasing = TRUE)
-  
-  # Number of observations in the upper tail
-  tail_n <- (1 - alpha) * length(dd)
-  
-  # Full and fractional observations
-  n_full <- floor(tail_n)
-  fraction <- tail_n - n_full
-  
-  # Sum of the largest drawdowns
-  tail_sum <- 0
-  
-  if (n_full > 0) {
-    tail_sum <- sum(dd_sorted[seq_len(n_full)])
-  }
-  
-  if (fraction > 0) {
-    tail_sum <- tail_sum +
-      fraction * dd_sorted[n_full + 1]
-  }
-  
-  # Calculate CDaR
-  return(tail_sum / tail_n)
+  )
 }

@@ -1,60 +1,32 @@
-
-#' Calculate Absolute Drawdowns
+#' Calculate drawdown
 #'
-#' Calculates the absolute drawdown series from a vector of returns.
-#' Drawdowns are defined as the difference between the running maximum
-#' of cumulative returns and the current cumulative return.
+#' Calculates the drawdown series from a vector of returns.
 #'
-#' The cumulative return series can be calculated using either
-#' uncompounded or compounded returns.
+#' @param r Numeric vector, xts or zoo object containing returns.
+#' @param compounded Logical. If TRUE, returns are compounded geometrically.
+#'   If FALSE, returns are accumulated arithmetically.
+#' @param include_initial Logical. If TRUE, the initial wealth level of zero
+#'   is included when calculating the running maximum. If FALSE, the running
+#'   maximum is calculated only from observed wealth values.
 #'
-#' @param r A numeric vector, an xts object, or a zoo object containing
-#'   a single series of returns.
-#' @param compounded Logical. If `FALSE` (default), cumulative returns
-#'   are calculated as the cumulative sum of returns. If `TRUE`,
-#'   cumulative returns are calculated using geometric compounding.
-#' @param include_initial Logical. If `TRUE` (default), the initial
-#'   cumulative return value of zero is included when calculating
-#'   the running maximum. If `FALSE`, only observed cumulative returns
-#'   are considered.
-#'
-#' @return An object containing the absolute drawdown series.
-#'   If `r` is a numeric vector, a numeric vector is returned.
-#'   If `r` is an xts or zoo object, the returned object preserves
-#'   the original time index and has a column named "drawdown".
-#'
-#' @details
-#' Let w_t denote the cumulative return at time t.
-#'
-#' For `include_initial = TRUE`:
-#' \deqn{d_t = \max_{0 \leq s \leq t} w_s - w_t,}
-#' where w_0 = 0.
-#'
-#' For `include_initial = FALSE`:
-#' \deqn{d_t = \max_{1 \leq s \leq t} w_s - w_t.}
-#'
-#' For `compounded = FALSE`:
-#' \deqn{w_t = \sum_{j=1}^{t} r_j.}
-#'
-#' For `compounded = TRUE`:
-#' \deqn{w_t = \prod_{j=1}^{t}(1+r_j)-1.}
+#' @return A numeric vector, xts or zoo object containing drawdown values.
 #'
 #' @examples
-#' r <- c(0.05, -0.02, 0.03, -0.04, 0.02)
-#'
-#' # Including the initial value
+#' r <- c(0.10, -0.05, -0.10, 0.08)
 #' drawdown(r)
 #'
-#' # Excluding the initial value
+#' drawdown(r, compounded = TRUE)
+#'
 #' drawdown(r, include_initial = FALSE)
 #'
 #' @export
-
 drawdown <- function(r, compounded = FALSE,
                      include_initial = TRUE) {
   
-  # Check input
-  if (!is.numeric(r) && !xts::is.xts(r) && !zoo::is.zoo(r)) {
+  # Check input type
+  if (!is.numeric(r) &&
+      !xts::is.xts(r) &&
+      !zoo::is.zoo(r)) {
     stop("'r' must be a numeric vector, xts or zoo object.")
   }
   
@@ -73,40 +45,40 @@ drawdown <- function(r, compounded = FALSE,
   }
   
   # Extract data
-  if (xts::is.xts(r) || zoo::is.zoo(r)) {
+  is_ts <- xts::is.xts(r) || zoo::is.zoo(r)
+  
+  if (is_ts) {
     r_values <- zoo::coredata(r)
   } else {
     r_values <- r
   }
   
-  if (!is.numeric(r_values) || length(r_values) == 0) {
+  if (!is.numeric(r_values) ||
+      length(r_values) == 0 ||
+      (length(dim(r_values)) == 2 && NCOL(r_values) != 1) ||
+      length(dim(r_values)) > 2) {
     stop("'r' must contain non-empty numeric data.")
   }
   
+  # Convert to numeric vector
+  r_values <- as.numeric(r_values)
+  
+  # Check finite values
   if (any(!is.finite(r_values))) {
     stop("'r' must contain only finite values.")
   }
   
+  # Check compounded returns
   if (compounded && any(r_values <= -1)) {
     stop("Returns must be greater than -1 when compounded = TRUE.")
   }
   
-  # Calculate cumulative returns
-  if (compounded) {
-    w <- cumprod(1 + r_values) - 1
-  } else {
-    w <- cumsum(r_values)
-  }
-  
-  # Calculate running maximum
-  if (include_initial) {
-    running_max <- cummax(c(0, w))[-1]
-  } else {
-    running_max <- cummax(w)
-  }
-  
-  # Calculate drawdown
-  dd <- running_max - w
+  # Calculate drawdown using C++
+  dd <- drawdown_cpp(
+    r = r_values,
+    compounded = compounded,
+    include_initial = include_initial
+  )
   
   # Restore original object structure
   if (xts::is.xts(r)) {
