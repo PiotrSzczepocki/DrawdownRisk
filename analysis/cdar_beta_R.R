@@ -98,7 +98,7 @@
 #' *Quantitative Finance*, 22(7), 1265-1276.
 #' DOI: \doi{10.1080/14697688.2022.2037698}
 #'
-#' @export
+
 
 cdar_beta_R <- function(r, rm, alpha = 0.9,
                       compounded = FALSE,

@@ -70,7 +70,7 @@
 #' *International Journal of Theoretical and Applied Finance*,
 #' 8(1), 13-58.
 #'
-#' @export
+
 
 cdar_R <- function(r, alpha = 0.9, compounded = FALSE,
                  include_initial = TRUE) {
